@@ -1,0 +1,25 @@
+name: Client report
+description: Tell us whether a client works with PaaLog
+labels: [compatibility]
+body:
+  - type: input
+    attributes:
+      label: Client and version
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Provider preset, and how the client signs in
+      placeholder: anthropic, API key
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Result
+      options: [Works, Works in part, Does not work]
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Details
+      description: The command you used and anything missing from the recording. Leave out keys and prompts

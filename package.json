@@ -1,0 +1,79 @@
+{
+  "name": "paalog",
+  "version": "1.0.0",
+  "bin": {
+    "paalog": "dist/server/server/cli.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ],
+  "description": "A local flight recorder for AI agent traffic. See every request your agent sends, what came back, how long it took and what it cost.",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AbubakarBunamay/paalog.git"
+  },
+  "homepage": "https://github.com/AbubakarBunamay/paalog#readme",
+  "bugs": "https://github.com/AbubakarBunamay/paalog/issues",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "concurrently -k \"vite\" \"tsx src/server/cli.ts open --no-open\"",
+    "build": "npm run clean && vite build && tsc -p tsconfig.server.json && node scripts/licenses.mjs && node -e \"fs.chmodSync('dist/server/server/cli.js', 0o755)\"",
+    "clean": "node scripts/clean.mjs",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
+    "test": "vitest run",
+    "test:browser": "node scripts/browser-smoke.mjs",
+    "test:pack": "node scripts/pack-smoke.mjs",
+    "test:watch": "vitest",
+    "lint": "eslint . --max-warnings 0",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "start": "node dist/server/server/cli.js open --no-open",
+    "paalog": "tsx src/server/cli.ts",
+    "check": "npm run typecheck && npm test && npm run lint && npm run format:check && npm run build",
+    "release:check": "npm run check && npm run test:browser && npm run test:pack && npm audit --omit=dev",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "commander": "^13.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.0.8",
+    "@types/react-dom": "^19.0.3",
+    "@vitejs/plugin-react": "^4.4.1",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.20.1",
+    "lucide-react": "^1.96.0",
+    "prettier": "^3.5.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.72.0",
+    "vite": "^6.2.0",
+    "vitest": "^4.1.12"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "llm",
+    "proxy",
+    "debugging",
+    "observability",
+    "anthropic",
+    "openai",
+    "claude-code",
+    "local-first"
+  ]
+}
