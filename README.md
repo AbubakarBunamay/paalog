@@ -7,6 +7,8 @@
 
 <p align="center">See what your AI agent sends, what comes back, how long it takes and what it costs.</p>
 
+<p align="center"><a href="https://paalog.abubunamay.com">Website</a> · <a href="https://paalog.abubunamay.com/guide.html">Guide</a> · <a href="https://paalog.abubunamay.com/docs.html">Documentation</a></p>
+
 PaaLog is a flight recorder for AI agents. It sits between a client such as Claude Code and its API, forwards every request, and keeps a copy on your computer. You read that copy in a local dashboard. There is no account, no cloud and no telemetry.
 
 <picture>
