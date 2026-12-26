@@ -5,9 +5,9 @@
   </picture>
 </p>
 
-<p align="center">See what your AI agent sends, what comes back, how long it takes and what it costs.</p>
+<p align="center">See what your AI agent costs, which steps it repeats, and what it really sends.</p>
 
-<p align="center"><a href="https://paalog.abubunamay.com">Website</a> · <a href="https://paalog.abubunamay.com/guide.html">Guide</a> · <a href="https://paalog.abubunamay.com/docs.html">Documentation</a></p>
+<p align="center"><a href="https://paalog.abubunamay.com">Website</a> · <a href="https://paalog.abubunamay.com/guide.html">Guide</a> · <a href="https://paalog.abubunamay.com/docs.html">Documentation</a> · <a href="https://www.npmjs.com/package/paalog">npm</a></p>
 
 PaaLog is a flight recorder for AI agents. It sits between a client such as Claude Code and its API, forwards every request, and keeps a copy on your computer. You read that copy in a local dashboard. There is no account, no cloud and no telemetry.
 
@@ -19,11 +19,11 @@ PaaLog is a flight recorder for AI agents. It sits between a client such as Clau
 ## What it shows you
 
 - **What it all costs.** The overview adds up cost, tokens, speed and failures by day and by model, for any period from a day to all time. Point at a day to read every measure at once, or click it to open its sessions.
+- **Patterns worth a look.** Repeated tool calls, repeated failures, oversized results that stay in context, and slow first responses. Each finding links to the requests behind it, shows where in the session it happened, suggests what to try and says what it cannot prove.
 - **What happened in a session.** The summary has what you asked, the last answer, where the money and time went, what filled the context and what to look at first.
 - **What is new in each request.** Agents resend the whole conversation every time. PaaLog folds away what an earlier request already carried.
 - **Where the time and tokens went.** A flight recording draws context size, cache use, waiting time and tool calls over one time axis.
 - **Where your prompts go.** The Endpoints tab shows the exact address behind each model request, live: a local model or a provider online, its IP, and whether the connection is encrypted.
-- **Patterns worth a look.** Repeated tool calls, repeated failures, oversized results that stay in context, and slow first responses. Each finding links to the requests behind it, shows where in the session it happened, suggests what to try and says what it cannot prove.
 - **How two runs differ.** Compare cost, time, context, tools, findings and answers side by side, request by request.
 - **What you made of it.** Pin a note to the request it is about, and keep a logbook of what to change next time.
 - **What to show someone else.** Export a session as one HTML page with the recording, costs and findings. It needs no PaaLog and no internet connection to read.

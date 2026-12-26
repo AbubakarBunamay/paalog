@@ -1,6 +1,6 @@
 {
   "name": "paalog",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "bin": {
     "paalog": "dist/server/server/cli.js"
   },
@@ -11,7 +11,7 @@
     "CHANGELOG.md",
     "SECURITY.md"
   ],
-  "description": "A local flight recorder for AI agent traffic. See every request your agent sends, what came back, how long it took and what it cost.",
+  "description": "See what your AI agent costs and which steps it repeats. A local flight recorder for Claude Code, Codex and other agents.",
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
