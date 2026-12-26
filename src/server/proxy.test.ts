@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { brotliCompressSync, gzipSync, zstdCompressSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildExport } from './exporter.js';
+import { estimateSessionCost } from './pricing.js';
 import { createCaptureProxy } from './proxy.js';
 import { Storage } from './storage.js';
 
@@ -90,6 +91,46 @@ describe('forwarding', () => {
     expect(stored.requestBytes).toBe(body.length);
     expect(stored.captureComplete).toBe(false);
     expect(stored.captureWarning).toContain('observation limit');
+  });
+
+  it.each([
+    ['JSON', 'application/json', JSON.stringify({ ...ANSWER, model: 'claude-opus-5-6-20261101' })],
+    [
+      'a stream',
+      'text/event-stream',
+      `data: ${JSON.stringify({ type: 'message_start', message: { ...ANSWER, model: 'claude-opus-5-6-20261101' } })}\n\n`,
+    ],
+  ])(
+    'prices a request too long to read by the model that answered in %s',
+    async (_, type, body) => {
+      const test = await setup((req, res) => {
+        req.resume().on('end', () => {
+          res.writeHead(200, { 'content-type': type });
+          res.end(body);
+        });
+      });
+      const long = {
+        ...PROMPT,
+        messages: [{ role: 'user', content: 'x'.repeat(2 * 1024 * 1024) }],
+      };
+      await (await test.post(long)).text();
+      await test.stop();
+      const requests = test.requests();
+      expect(requests[0]).toMatchObject({
+        model: 'claude-opus-5-6-20261101',
+        captureComplete: false,
+      });
+      expect(estimateSessionCost(requests)).toMatchObject({ knownRequests: 1, unknownModels: [] });
+    },
+  );
+
+  it('keeps the model that was asked for when the answer names another', async () => {
+    const test = await setup((req, res) => {
+      req.resume().on('end', () => res.end(JSON.stringify({ ...ANSWER, model: 'other' })));
+    });
+    await (await test.post(PROMPT)).text();
+    await test.stop();
+    expect(test.requests()[0].model).toBe('claude-opus-5-6');
   });
 
   it.each([

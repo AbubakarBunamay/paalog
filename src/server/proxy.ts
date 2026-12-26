@@ -331,7 +331,11 @@ export class Recorder {
     let headerMs: number | null = null;
     let firstByteMs: number | null = null;
     let done = false;
-    let requestStored: Promise<{ view: RequestView | null; warning: string | null }> | null = null;
+    let requestStored: Promise<{
+      model: string | null;
+      view: RequestView | null;
+      warning: string | null;
+    }> | null = null;
 
     if (!this.started) {
       this.started = true;
@@ -393,7 +397,7 @@ export class Recorder {
               this.titled = settled;
             }
           });
-        return { view, warning: problem };
+        return { model: normalized.model, view, warning: problem };
       })());
 
     const record = {
@@ -439,6 +443,8 @@ export class Recorder {
             if (!requestId) return;
             this.safely(() => {
               storage.finishRequest(requestId, {
+                // A request too long to keep in full cannot be read, but its answer names the model.
+                model: sent.model ?? received?.model ?? null,
                 statusCode: head?.statusCode ?? null,
                 lifecycle,
                 completedAt,

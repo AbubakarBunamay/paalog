@@ -36,6 +36,8 @@ export function normalizeResponse(
   contentType: string,
   body: string,
 ): {
+  /** The model that answered. A date can follow the name that the request used. */
+  model: string | null;
   usage: Usage | null;
   text: string;
   toolCalls: number;
@@ -43,10 +45,11 @@ export function normalizeResponse(
   warning: string | null;
 } {
   if (protocol === 'unknown')
-    return { usage: null, text: '', toolCalls: 0, view: null, warning: null };
+    return { model: null, usage: null, text: '', toolCalls: 0, view: null, warning: null };
   const view = parseResponse(protocol, contentType, body);
   if (!view)
     return {
+      model: null,
       usage: null,
       text: '',
       toolCalls: 0,
@@ -57,6 +60,7 @@ export function normalizeResponse(
     ? sseData(body).map(parseJson)
     : [parseJson(body)];
   return {
+    model: extractModel(payloads),
     usage: extractUsage(protocol, payloads),
     text: view.parts
       .filter((part) => part.kind === 'text')
@@ -66,6 +70,13 @@ export function normalizeResponse(
     view,
     warning: view.malformed ? 'One or more streamed events were malformed.' : null,
   };
+}
+
+function extractModel(payloads: any[]): string | null {
+  for (const payload of payloads)
+    for (const model of [payload?.message?.model, payload?.response?.model, payload?.model])
+      if (typeof model === 'string' && model) return model;
+  return null;
 }
 
 const count = (value: unknown): number | null =>

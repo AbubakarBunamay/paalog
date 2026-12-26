@@ -504,6 +504,7 @@ export class Storage {
     patch: Partial<
       Pick<
         Request,
+        | 'model'
         | 'statusCode'
         | 'lifecycle'
         | 'completedAt'
@@ -521,6 +522,7 @@ export class Storage {
     const fields: string[] = [];
     const values: unknown[] = [];
     const mapping: Record<string, string> = {
+      model: 'model',
       statusCode: 'status_code',
       lifecycle: 'lifecycle',
       completedAt: 'completed_at',
