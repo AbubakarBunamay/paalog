@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, statSync } from 'node:fs';
+import { chmodSync, mkdirSync } from 'node:fs';
 import { uptime } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -14,7 +14,7 @@ import {
 } from '../shared/contracts.js';
 import type { Exchange } from '../shared/exchange.js';
 import { searchText } from '../shared/conversation.js';
-import type { Severity, ToolStat } from '../shared/insights.js';
+import type { Severity, StorageUsage, ToolStat } from '../shared/insights.js';
 import { id, now } from '../shared/utils.js';
 import { analyzeSession, viewsOf } from './analysis.js';
 
@@ -40,6 +40,7 @@ export type RequestFact = Pick<
   | 'firstContentMs'
   | 'durationMs'
   | 'requestBytes'
+  | 'responseBytes'
   | 'usage'
 >;
 
@@ -87,6 +88,8 @@ export class Storage {
   readonly dataDir: string;
   /** Set when no other PaaLog can be waiting for this database. */
   alone = false;
+  /** Recordings that take more than this are worth a clean-up. */
+  warnAtBytes = 1024 ** 3;
 
   constructor(dataDir: string) {
     this.dataDir = dataDir;
@@ -674,7 +677,7 @@ export class Storage {
     const rows = this.db
       .prepare(
         `SELECT session_id, sequence, model, status_code, lifecycle, started_at, first_content_ms,
-         duration_ms, request_bytes, usage_input, usage_output, usage_cache_read, usage_cache_write,
+         duration_ms, request_bytes, response_bytes, usage_input, usage_output, usage_cache_read, usage_cache_write,
          usage_cache_write_long FROM requests WHERE started_at >= ? ORDER BY session_id, sequence`,
       )
       .all(from ?? '') as Array<Record<string, any>>;
@@ -688,6 +691,7 @@ export class Storage {
       firstContentMs: row.first_content_ms,
       durationMs: row.duration_ms,
       requestBytes: row.request_bytes,
+      responseBytes: row.response_bytes,
       usage:
         row.usage_input === null && row.usage_output === null
           ? null
@@ -831,36 +835,15 @@ export class Storage {
     }
   }
 
-  storageUsage(): {
-    databaseBytes: number;
-    walBytes: number;
-    retainedContentBytes: number;
-    totalBytes: number;
-    softBudgetBytes: number;
-    warning: boolean;
-  } {
-    const size = (path: string) => {
-      try {
-        return statSync(path).size;
-      } catch {
-        return 0;
-      }
-    };
-    const databaseBytes = size(join(this.dataDir, 'paalog.sqlite'));
-    const walBytes = size(join(this.dataDir, 'paalog.sqlite-wal'));
-    const row = this.db
-      .prepare('SELECT COALESCE(SUM(bytes), 0) retained_bytes FROM content_blocks')
-      .get() as { retained_bytes: number };
-    const totalBytes = databaseBytes + walBytes;
-    const softBudgetBytes = 1024 * 1024 * 1024;
-    return {
-      databaseBytes,
-      walBytes,
-      retainedContentBytes: Number(row.retained_bytes ?? 0),
-      totalBytes,
-      softBudgetBytes,
-      warning: totalBytes >= softBudgetBytes * 0.8,
-    };
+  /** Reads only the page counts, since adding up the recordings would hold up other traffic. */
+  storageUsage(): StorageUsage {
+    const { used } = this.db
+      .prepare(
+        `SELECT (page_count - freelist_count) * page_size AS used
+         FROM pragma_page_count(), pragma_freelist_count(), pragma_page_size()`,
+      )
+      .get() as { used: number };
+    return { usedBytes: used, warning: used >= this.warnAtBytes };
   }
 
   listRequests(sessionId: string): Request[] {

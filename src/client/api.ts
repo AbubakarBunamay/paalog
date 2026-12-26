@@ -16,6 +16,7 @@ export type {
   Overview,
   SessionCard,
   SessionList,
+  StorageUsage,
   Story,
   ToolStat,
 } from '../shared/insights';

@@ -69,7 +69,7 @@ PaaLog keeps up to 2 MB of each body. Your client still received everything. Tok
 
 ## The database is getting large
 
-Agents resend the conversation with every request, so long sessions add up. List what would be deleted, then add `--yes`:
+Agents resend the conversation with every request, so long sessions add up. The Sessions page shows how much space recordings take, and PaaLog tells you when it is more than 1 GB. Sort the list by **Largest** to find what to delete, or do it by age from a terminal. List what would be deleted, then add `--yes`:
 
 ```bash
 paalog prune --older-than 14

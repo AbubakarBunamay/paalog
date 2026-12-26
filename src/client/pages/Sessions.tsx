@@ -4,10 +4,10 @@ import { clientName } from '../../shared/contracts';
 import { RULES, SORTS } from '../../shared/insights';
 import {
   type ImportPreview,
-  type Session,
   type SessionCard,
   type SessionList,
   type Status,
+  type StorageUsage,
   api,
   send,
 } from '../api';
@@ -33,6 +33,7 @@ const SORT_LABELS: Record<(typeof SORTS)[number], string> = {
   requests: 'Most requests',
   duration: 'Longest',
   findings: 'Most findings',
+  size: 'Largest',
 };
 
 /** The address of the list as it was last seen, so leaving a session returns to it. */
@@ -90,6 +91,7 @@ export function SessionsPage({ status }: { status: Status }) {
   // Keep the previous rows on screen while the next search loads.
   const list = useHeld(data);
   const items = list?.items;
+  const { data: usage } = useApi<StorageUsage>('/storage', 'all');
   const filtered = Boolean(query || state || model || rule || since || until);
   const inUse = (
     [
@@ -159,6 +161,24 @@ export function SessionsPage({ status }: { status: Status }) {
         </div>
       </header>
 
+      {usage?.warning && items && items.length > 0 && (
+        <div className="notice">
+          <p>
+            Recordings take up {bytes(usage.usedBytes)}. Agents resend the conversation with every
+            request, so long sessions grow fast. Delete the ones you no longer need
+            {status.service && (
+              <>
+                , or <a href="#/connect">keep less from now on</a>
+              </>
+            )}
+          </p>
+          {sort !== 'size' && (
+            <button type="button" className="button" onClick={() => set({ sort: 'size' })}>
+              Show the largest
+            </button>
+          )}
+        </div>
+      )}
       {items && (items.length > 0 || filtered) && (
         <div className="filters">
           <label className="search">
@@ -229,6 +249,7 @@ export function SessionsPage({ status }: { status: Status }) {
           <span>{plural(list.total.requests, 'request')}</span>
           <span>{count(list.total.tokens)} tokens</span>
           <span>{money(list.total.costMicros)} estimated</span>
+          {!filtered && usage && <span>{bytes(usage.usedBytes)} on this computer</span>}
           {since && (
             <span>
               Active {until ? 'from' : 'since'} {when(since)}
@@ -299,6 +320,7 @@ export function SessionsPage({ status }: { status: Status }) {
                 key={session.id}
                 session={session}
                 selected={selected.includes(session.id)}
+                sized={sort === 'size'}
                 toggle={() => toggle(session.id)}
               />
             ))}
@@ -333,10 +355,12 @@ export function SessionsPage({ status }: { status: Status }) {
 function Row({
   session,
   selected,
+  sized,
   toggle,
 }: {
   session: SessionCard;
   selected: boolean;
+  sized: boolean;
   toggle: () => void;
 }) {
   const title = titleOf(session);
@@ -365,6 +389,7 @@ function Row({
       <td className="name">
         <a href={`#/sessions/${session.id}`}>{title}</a>
         <span className="quiet">
+          {sized && `${bytes(session.storedBytes)} · `}
           {session.client && `${clientName(session.client)} · `}
           {session.model ?? session.provider}
           {session.tags.map((tag) => (
@@ -445,7 +470,7 @@ function DeleteDialog({
   onClose,
   onDeleted,
 }: {
-  sessions: Session[];
+  sessions: SessionCard[];
   onClose: () => void;
   onDeleted: () => void;
 }) {
@@ -453,6 +478,7 @@ function DeleteDialog({
   const [busy, setBusy] = useState(false);
   const finished = sessions.filter((session) => !isLive(session.state));
   const live = sessions.length - finished.length;
+  const size = finished.reduce((sum, session) => sum + session.storedBytes, 0);
   const requests = finished.reduce((sum, session) => sum + session.requestCount, 0);
   async function remove() {
     setBusy(true);
@@ -468,7 +494,7 @@ function DeleteDialog({
     <Dialog title={`Delete ${plural(finished.length, 'session')}?`} onClose={onClose}>
       <p>
         {plural(finished.length, 'session')} and {plural(requests, 'request')} will be removed from
-        this computer. This cannot be undone.
+        this computer{size > 0 && `, about ${bytes(size)}`}. This cannot be undone.
         {live > 0 && ` ${plural(live, 'session')} still recording will be kept.`}
       </p>
       {error && <Problem error={error} />}

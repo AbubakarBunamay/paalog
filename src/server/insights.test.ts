@@ -112,6 +112,16 @@ describe('session list', () => {
       expect(list({ since: at, until: buckets[index + 1]?.at }).total.sessions).toBe(sessions),
     );
   });
+  it('measures sessions by what is kept of them', () => {
+    const at = '2026-06-01T12:00:00.000Z';
+    const long = { requestBytes: 5 * 1024 * 1024, responseBytes: 10 };
+    const ids = [add(at), add(at, long), add(at, long)];
+    storage.db.prepare("UPDATE sessions SET capture_mode = 'metadata' WHERE id = ?").run(ids[2]);
+    const { items } = sessionCards(storage, PRICES, { sort: 'size', limit: 10 });
+    const sizes = new Map(items.map((item) => [item.id, item.storedBytes]));
+    expect(ids.map((id) => sizes.get(id))).toEqual([2, 2 * 1024 * 1024 + 10, 0]);
+    expect(items[0].id).toBe(ids[1]);
+  });
   it('sorts before it cuts, and totals everything that matches', () => {
     const all = list();
     const top = list({ sort: 'cost', limit: 3 });

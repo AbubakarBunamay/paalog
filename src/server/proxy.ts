@@ -26,7 +26,7 @@ import {
 import { TelemetryReader } from './telemetry.js';
 import type { Storage } from './storage.js';
 
-const MAX_OBSERVATION_BYTES = 2 * 1024 * 1024;
+export const MAX_OBSERVATION_BYTES = 2 * 1024 * 1024;
 /** Models can think for minutes without sending a byte, so only a long silence is a failure. */
 const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
 

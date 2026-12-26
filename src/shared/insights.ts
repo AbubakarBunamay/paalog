@@ -282,9 +282,20 @@ export type SessionCard = Session & {
   cacheRead: number;
   findings: number;
   severity: Severity | null;
+  /** About how much text is kept. Zero for recordings of timings only. */
+  storedBytes: number;
   strip: StripMark[];
 };
-export const SORTS = ['newest', 'cost', 'tokens', 'requests', 'duration', 'findings'] as const;
+export type StorageUsage = { usedBytes: number; warning: boolean };
+export const SORTS = [
+  'newest',
+  'cost',
+  'tokens',
+  'requests',
+  'duration',
+  'findings',
+  'size',
+] as const;
 export type Sort = (typeof SORTS)[number];
 export type SessionList = {
   items: SessionCard[];

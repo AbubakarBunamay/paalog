@@ -67,6 +67,17 @@ describe('access', () => {
 });
 
 describe('API', () => {
+  it('reports the space recordings take, and warns above a limit', async () => {
+    const before = await get('/storage');
+    expect(before).toEqual({ usedBytes: expect.any(Number), warning: false });
+    storage.warnAtBytes = before.usedBytes;
+    expect((await get('/storage')).warning).toBe(true);
+    // The file can stay as large after a deletion. Space that is free again must not count.
+    storage.db.prepare('DELETE FROM sessions').run();
+    const after = await get('/storage');
+    expect(after.usedBytes).toBeLessThan(before.usedBytes);
+    expect(after.warning).toBe(false);
+  });
   it('answers bad input with 400 and missing records with 404', async () => {
     const patch = (body: string) =>
       call(`/sessions/${sessionIds[0]}`, { method: 'PATCH', body }).then((r) => r.status);

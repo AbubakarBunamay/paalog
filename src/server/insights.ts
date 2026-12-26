@@ -25,6 +25,7 @@ import {
 } from '../shared/insights.js';
 import { viewsOf } from './analysis.js';
 import { type PriceTable, requestCostParts } from './pricing.js';
+import { MAX_OBSERVATION_BYTES } from './proxy.js';
 import { MAX_LISTED, type RequestFact, type Storage } from './storage.js';
 
 const HOUR = 3_600_000;
@@ -197,6 +198,8 @@ export function overview(
   };
 }
 
+const kept = (bytes: number) => Math.min(bytes, MAX_OBSERVATION_BYTES);
+
 /** The session list: what matches, its totals, and one page of it with thumbnails. */
 export function sessionCards(
   storage: Storage,
@@ -233,6 +236,13 @@ export function sessionCards(
       costMicros: costs.length ? costs.reduce((total, parts) => total + sum(parts), 0) : null,
       cacheRead: own.reduce((total, fact) => total + (fact.usage?.cacheRead ?? 0), 0),
       findings: rows.length,
+      storedBytes:
+        session.captureMode === 'content'
+          ? own.reduce(
+              (total, fact) => total + kept(fact.requestBytes) + kept(fact.responseBytes),
+              0,
+            )
+          : 0,
       severity: rows.reduce<Severity | null>((most, row) => worst(most, row.severity), null),
     };
   });
@@ -243,6 +253,7 @@ export function sessionCards(
     requests: (card) => card.requestCount,
     duration: (card) => card.durationMs ?? -1,
     findings: (card) => card.findings,
+    size: (card) => card.storedBytes,
   };
   // Sorting is stable, so equal sessions stay newest first.
   cards.sort((a, b) => measure[sort](b) - measure[sort](a));

@@ -9,11 +9,11 @@ import {
   Sun,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { Overview, SessionCard, SessionList, Status } from './api';
+import type { Overview, SessionCard, SessionList, Status, StorageUsage } from './api';
 import type { ServiceState } from '../shared/contracts';
 import { Wordmark } from './brand';
 import { Strip } from './charts';
-import { isLive, money, NONE, plural, titleOf, when } from './format';
+import { bytes, isLive, money, NONE, plural, titleOf, when } from './format';
 import { go, useApi, useConnected, useHeld, useRoute } from './hooks';
 import { applyTheme, currentTheme } from './theme';
 import { ICON } from './ui';
@@ -110,6 +110,7 @@ function Listening({ service }: { service: ServiceState }) {
 function Readout({ status }: { status: Status }) {
   const connected = useConnected();
   const { data } = useApi<Overview>('/overview?range=24h', 'all');
+  const { data: usage } = useApi<StorageUsage>('/storage', 'all');
   const hours = data?.buckets.map((bucket) => ({
     requests: bucket.models.reduce((sum, cell) => sum + cell.requests, 0),
     failed: bucket.models.some((cell) => cell.failed > 0),
@@ -153,6 +154,11 @@ function Readout({ status }: { status: Status }) {
         </div>
         <p>Last 24 hours</p>
       </div>
+      {usage?.warning && (
+        <a className="storage-full" href="#/sessions?sort=size">
+          Recordings take up {bytes(usage.usedBytes)}
+        </a>
+      )}
     </div>
   );
 }

@@ -6,7 +6,8 @@ This project follows [semantic versioning](https://semver.org).
 
 - Show the cost of requests over 2 MB. PaaLog could not read their model name, so totals left them out. It now takes the name from the answer. Requests recorded before this version stay without a cost
 - Start at login after Node.js was updated or moved, by looking for another Node.js 24 or newer. If PaaLog was already set to start at login, run `paalog start` once after updating
-- Link to the npm package from the README
+- Show how much space recordings take on the Sessions page, with a notice above 1 GB. Sort sessions by size, and see how much a deletion removes
+- Link to the website from the npm page, and to the npm page from the README
 
 ## 1.0.0 - 2026-12-25
 

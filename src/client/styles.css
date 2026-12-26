@@ -1242,6 +1242,11 @@ dialog[data-wide] {
   font: 500 24px/32px var(--mono);
   letter-spacing: -0.02em;
 }
+.storage-full {
+  padding-top: 10px;
+  border-top: 1px solid var(--unit-line);
+  font-size: 13px;
+}
 .hours {
   display: grid;
   grid-template-columns: repeat(24, minmax(0, 1fr));

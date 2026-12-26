@@ -431,6 +431,11 @@ async function demo(debugPort) {
   }
   check(true, 'Every page fits 360, 768 and 1440 px, with every control named');
 
+  await tab.run(`location.hash = '/sessions?sort=size'`);
+  await tab.shows('on this computer');
+  await tab.shows('Largest');
+  check(true, 'The list shows how much space recordings take');
+
   await tab.run(`location.hash = '/sessions?q=draft'`);
   await tab.shows('Clear filters');
   await tab.run(`location.hash = '/sessions/${draft}'`);
