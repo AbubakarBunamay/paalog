@@ -10,7 +10,7 @@ It needs PaaLog while it is connected. Check with `paalog status`, then turn Paa
 paalog start
 ```
 
-Or put the client's settings back with `paalog disconnect`, and restart sessions that are still open. If PaaLog does not start, the reason is in `~/.paalog/service.log`. After moving or updating Node.js, run `paalog start` once so that PaaLog can start at login again.
+Or put the client's settings back with `paalog disconnect`, and restart sessions that are still open. If PaaLog does not start, the reason is in `~/.paalog/service.log`. At login, PaaLog looks for Node.js 24 or newer where it was when you connected. If you moved it, or your version manager removed PaaLog along with an old version, install what is missing and run `paalog start` once.
 
 ## Every request fails with 502
 
@@ -65,7 +65,7 @@ The response had no usage data, or PaaLog has no price for that model. Unknown v
 
 ## A request says "Incomplete recording"
 
-PaaLog keeps up to 2 MB of each body. Your client still received everything.
+PaaLog keeps up to 2 MB of each body. Your client still received everything. Tokens and cost are still counted when the answer reports them.
 
 ## The database is getting large
 

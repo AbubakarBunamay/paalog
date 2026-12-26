@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import { replaceFile } from './connections.js';
 
 /**
@@ -8,6 +8,28 @@ import { replaceFile } from './connections.js';
  * at the next login, so nothing has to run now.
  */
 type Place = { file: string; link?: string; text: (command: string[]) => string };
+
+/**
+ * Version managers and Homebrew put each version of Node.js in a folder of its own and remove it
+ * after an update. So this looks for one that works at every login, first in the folders that had
+ * one when PaaLog was set up. They stay in PATH for the next time this file is written.
+ */
+const FIND_NODE = [
+  'PATH="$1:$PATH"; export PATH; shift; set -f; IFS=:;',
+  'for folder in $PATH; do',
+  '"$folder/node" -e "process.exit(parseInt(process.versions.node) < 24 ? 1 : 0)" 2>/dev/null &&',
+  'exec "$folder/node" "$@"; done;',
+  'echo "paalog: Node.js 24 or newer was not found. Install it, then run: paalog start" >&2; exit 1',
+].join(' ');
+
+export function loginCommand([node, ...args]: string[], path = process.env.PATH ?? ''): string[] {
+  const others = path
+    .split(delimiter)
+    .filter((folder) => isAbsolute(folder) && !folder.includes('node_modules'))
+    .filter((folder) => existsSync(join(folder, 'node')));
+  const folders = [...new Set([dirname(node), ...others])].join(':');
+  return ['/bin/sh', '-c', FIND_NODE, 'paalog', folders, ...args];
+}
 
 /** systemd expands % and $ inside a quoted argument. */
 export const systemdArgument = (value: string) =>
@@ -77,7 +99,7 @@ export function startsAtLogin(): boolean {
 export function addLoginItem(command: string[]): boolean {
   const item = place();
   if (!item) return false;
-  replaceFile(item.file, item.text(command), 0o644);
+  replaceFile(item.file, item.text(loginCommand(command)), 0o644);
   if (item.link && !present(item.link)) {
     mkdirSync(dirname(item.link), { recursive: true });
     symlinkSync(item.file, item.link);

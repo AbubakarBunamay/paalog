@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   lstatSync,
@@ -13,7 +14,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Connections } from './connections.js';
 import { CHATGPT_API, OPENAI_API } from './proxy-utils.js';
-import { launchAgent, systemdArgument, systemdUnit } from './login-item.js';
+import { launchAgent, loginCommand, systemdArgument, systemdUnit } from './login-item.js';
 
 let home: string;
 let connections: Connections;
@@ -226,6 +227,36 @@ it('remembers what to keep, and never stores what a settings file holds besides 
   expect(new Connections(join(home, 'data')).keep).toBe('metadata');
   expect(text(join(home, 'data/connections.json'))).not.toContain('secret');
   expect(() => connections.connect('cursor')).toThrow('claude, codex');
+});
+
+it.skipIf(process.platform === 'win32')('starts at login after Node.js moved', () => {
+  const folder = (name: string, script?: string) => {
+    const path = join(home, name);
+    mkdirSync(path, { recursive: true });
+    if (script) writeFileSync(join(path, 'node'), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    return path;
+  };
+  const real = `exec "${process.execPath}" "$@"`;
+  const old = folder('old', 'exit 1');
+  const current = folder('new node', real);
+  const local = folder('node_modules/.bin', real);
+  const script = join(home, 'cli.mjs');
+  writeFileSync(
+    script,
+    'console.log(JSON.stringify([process.env.PATH, ...process.argv.slice(2)]))',
+  );
+  const path = [local, 'relative', folder('empty'), old, current].join(':');
+  const [shell, ...args] = loginCommand([join(home, 'gone/node'), script, 'a b', '$x'], path);
+  const run = (rest: string[]) =>
+    spawnSync(shell, rest, { encoding: 'utf8', env: { PATH: '/nowhere' } });
+  expect(JSON.parse(run(args).stdout)).toEqual([
+    `${join(home, 'gone')}:${old}:${current}:/nowhere`,
+    'a b',
+    '$x',
+  ]);
+  const [, ...none] = loginCommand([join(old, 'node'), script], '');
+  expect(run(none)).toMatchObject({ status: 1, stdout: '' });
+  expect(run(none).stderr).toContain('Node.js 24 or newer was not found');
 });
 
 it('escapes the paths in login items', () => {
